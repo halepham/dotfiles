@@ -38,7 +38,7 @@ leftStatus="$prefix #S #[bg=$statusBack]"
 lowlight="#[fg=$rightFore,bg=$rightBack,nobold]"
 hightlight="#[fg=$rightBack,bg=$rightFore,bold]"
 date="$lowlight %a %-d. %B %Y $hightlight %H:%M #[bg=$statusBack]"
-memCpuLoad="#(~/.tmux/scripts/mem_cpu_load.sh $colorPath)"
+memCpuLoad="#(~/.tmux/scripts/mem_cpu_load.sh $colorPath block)"
 changeTheme="#(~/.tmux/scripts/change_theme.sh)"
 rightStatus="${memCpuLoad} ${date}${changeTheme}"
 

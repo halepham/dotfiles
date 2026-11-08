@@ -1,91 +1,142 @@
-#!/bin/bash
+#!/usr/bin/env bash
+# Status line: memory, CPU, GPU and load average.
+# Usage: mem_cpu_load.sh <color file> [block|minimal]
 
-source $1
+source "$1"
+style=${2:-block}
+cpuState="/tmp/tmux-${UID}-cpu.stat"
 
-# CPU
-function get_cpu_usage() {
-    grep "$1" /proc/stat |\
-    awk '{idle=($5+$6);total=($2+$3+$4+$5+$6+$7+$8+$9);\
-          printf idle " " total}'
-}
-function cpu() {
-    # Get prevous CPU usage
-    pre=( $( get_cpu_usage "$1" ) )
-
-    sleep 1
- 
-    # Get current CPU usage
-    cur=( $( get_cpu_usage "$1" ) )
-
-    # Calculating CPU usage percentage
-    let idle=cur[0]-pre[0]
-    let total=cur[1]-pre[1]
-    cpu_usage=$( echo "scale=1;($total - $idle) * 100 / $total" | bc )
-    echo $cpu_usage
-}
-
-function cpu_graph() {
-    usage=$( cpu 'cpu ')
-    reset_color="#[fg=$foreground, nobold]"
-    if (( $( echo "$usage < 20" | bc ) )); then
-        color="#[fg=$green, nobold]" # green
-    elif (( $( echo "$usage < 50" | bc ) )); then
-        color="#[fg=$yellow, nobold]" # yellow
-    elif (( $( echo "$usage < 80" | bc ) )); then
-        color="#[fg=$orange, nobold]" # orange
+# Color by usage percent
+function usage_color() {
+    if (( $1 < 20 )); then
+        echo "$green"
+    elif (( $1 < 50 )); then
+        echo "$yellow"
+    elif (( $1 < 80 )); then
+        echo "$orange"
     else
-        color="#[fg=$red, nobold]" # red
+        echo "$red"
     fi
+}
 
-    # Display CPU
-    num=$( echo "$usage / 10" | bc )
-    graph="${reset_color}[${color}"
-    for i in {1..10}; do
-        if [[ $i -le $num ]]; then
-            graph+="|"
-        else
-            graph+=" "
-        fi
+# Color by temperature
+function temp_color() {
+    if (( $1 < 60 )); then
+        echo "$green"
+    elif (( $1 < 70 )); then
+        echo "$yellow"
+    elif (( $1 < 80 )); then
+        echo "$orange"
+    else
+        echo "$red"
+    fi
+}
+
+# Print temperature
+function temp_text() {
+    [[ -n "$1" ]] && printf ' #[fg=%s]%s°' "$(temp_color "$1")" "$1"
+}
+
+# Print one module: module <color> <label> <content>
+function module() {
+    if [[ "$style" == "minimal" ]]; then
+        printf '#[fg=%s,bg=%s,nobold]%s:%s' "$1" "$windowBg" "$2" "$3"
+    else
+        printf '#[fg=%s,bg=%s,bold] %s #[fg=%s,bg=%s,nobold] %s #[bg=%s]' \
+            "$blockBg" "$1" "$2" "$1" "$blockBg" "$3" "$statusBg"
+    fi
+}
+
+# Memory usage
+function memory() {
+    local used total percent
+    read -r used total percent < <( awk '
+        { v[$1] = $2 }
+        END {
+            used = v["MemTotal:"] - v["MemFree:"] - v["Buffers:"] - v["Cached:"] \
+                 - v["SReclaimable:"] + v["Shmem:"]
+            printf "%.2f %.1f %d", used / 1048576, v["MemTotal:"] / 1048576,
+                   used * 100 / v["MemTotal:"]
+        }' /proc/meminfo )
+    module "$(usage_color "$percent")" M "${used}G/${total}G"
+}
+
+# CPU temperature
+function cpu_temp() {
+    local hwmon label input
+    for hwmon in /sys/class/hwmon/hwmon*; do
+        case $( cat "$hwmon/name" 2>/dev/null ) in
+            coretemp) label="Package id 0" ;;
+            k10temp)  label="Tctl" ;;
+            *) continue ;;
+        esac
+        for input in "$hwmon"/temp*_input; do
+            if [[ "$( cat "${input%_input}_label" 2>/dev/null )" == "$label" ]]; then
+                echo $(( $( cat "$input" ) / 1000 ))
+                return
+            fi
+        done
+        [[ -r "$hwmon/temp1_input" ]] && echo $(( $( cat "$hwmon/temp1_input" ) / 1000 ))
+        return
     done
-    graph+="${reset_color}]${color}"
-    printf '%s%5.1f%%%s' "${graph}" "$usage" "${reset_color}"
 }
 
-# Memmory
-function memmory() {
-    mem_total=$( cat /proc/meminfo | grep '^MemTotal:' | grep -oP '[0-9]+' )
-    mem_free=$( cat /proc/meminfo | grep '^MemFree:' | grep -oP '[0-9]+' )
-    buffers=$( cat /proc/meminfo | grep '^Buffers:' | grep -oP '[0-9]+' )
-    cached=$( cat /proc/meminfo | grep '^Cached:' | grep -oP '[0-9]+' )
-    swap_cached=$( cat /proc/meminfo | grep '^SwapCached:' | grep -oP '[0-9]+' )
-
-    # Calculating memmory used
-    mem_used=$( echo "$mem_total - $mem_free" | bc )
-    mem_used=$( echo "$mem_used - $buffers - $cached - $swap_cached" | bc ) 
-
-    # Convert to MB
-    mem_total=$( echo "$mem_total/1024" | bc )
-    mem_used=$( echo "$mem_used/1024" | bc )
-
-    # Display memmory
-    reset_color="#[fg=$foreground, nobold]"
-    if (( $( echo "$mem_used * 100 /$mem_total < 20" | bc ) )); then
-        color="#[fg=$green, nobold]" # green
-    elif (( $( echo "$mem_used * 100 /$mem_total < 50" | bc ) )); then
-        color="#[fg=$yellow, nobold]" # yellow
-    elif (( $( echo "$mem_used * 100 /$mem_total < 80" | bc ) )); then
-        color="#[fg=$orange, nobold]" # orange
+# CPU usage
+function cpu() {
+    local cur pre idle total usage
+    cur=$( awk '/^cpu /{ print $5 + $6, $2 + $3 + $4 + $5 + $6 + $7 + $8 + $9 }' /proc/stat )
+    if [[ -r "$cpuState" ]]; then
+        pre=$( cat "$cpuState" )
     else
-        color="#[fg=$red, nobold]" # red
+        pre=$cur
+        sleep 1
+        cur=$( awk '/^cpu /{ print $5 + $6, $2 + $3 + $4 + $5 + $6 + $7 + $8 + $9 }' /proc/stat )
     fi
-    echo "${color}$mem_used${reset_color}/${color}$mem_total${reset_color}MB"
+    echo "$cur" > "$cpuState"
+
+    read -r -a values <<< "$cur $pre"
+    idle=$(( values[0] - values[2] ))
+    total=$(( values[1] - values[3] ))
+    (( total <= 0 )) && total=1
+    # usage in tenths of a percent
+    usage=$(( (total - idle) * 1000 / total ))
+
+    module "$(usage_color $(( usage / 10 )))" C \
+        "$( printf '%d.%d%%' $(( usage / 10 )) $(( usage % 10 )) )$(temp_text "$(cpu_temp)")"
+}
+
+# GPU usage
+function gpu() {
+    local used=0 total=0 temp="" u t c dev hwmon
+    if command -v nvidia-smi &>/dev/null; then
+        while IFS=', ' read -r u t c; do
+            [[ "$u" =~ ^[0-9]+$ && "$t" =~ ^[0-9]+$ ]] || continue
+            (( used += u * 1024 * 1024, total += t * 1024 * 1024 ))
+            [[ "$c" =~ ^[0-9]+$ ]] && (( c > ${temp:-0} )) && temp=$c
+        done < <( timeout 2 nvidia-smi --format=csv,noheader,nounits \
+                  --query-gpu=memory.used,memory.total,temperature.gpu 2>/dev/null )
+    fi
+    for dev in /sys/class/drm/card[0-9]*/device; do
+        [[ -r "$dev/mem_info_vram_total" ]] || continue
+        (( used += $( cat "$dev/mem_info_vram_used" ) ))
+        (( total += $( cat "$dev/mem_info_vram_total" ) ))
+        for hwmon in "$dev"/hwmon/hwmon*; do
+            [[ -r "$hwmon/temp1_input" ]] || continue
+            c=$(( $( cat "$hwmon/temp1_input" ) / 1000 ))
+            (( c > ${temp:-0} )) && temp=$c
+        done
+    done
+    (( total > 0 )) || return
+
+    module "$(usage_color $(( used * 100 / total )))" G \
+        "$( awk -v u="$used" -v t="$total" 'BEGIN { printf "%.2fG/%.1fG", u / 2^30, t / 2^30 }' )$(temp_text "$temp")"
 }
 
 # Load average
-function load_average()
-{
-    load=$( uptime | grep -oP '(?<=average: )[0-9., ]+' | sed 's/, / /g' )
-    echo "#[fg=$loadFg, nobold]$load"
+function load_average() {
+    local l1 l5 l15 rest
+    read -r l1 l5 l15 rest < /proc/loadavg
+    module "$loadFg" L "$l1 $l5 $l15"
 }
 
-printf ' %s %s %s' "$(memmory)" "$(cpu_graph)" "$(load_average)"
+printf '%s %s %s %s' "$(cpu)" "$(gpu)" "$(memory)" "$(load_average)"

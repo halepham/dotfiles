@@ -17,7 +17,7 @@ hightlight="#[fg=$background,bg=$rightFore,bold]"
 reset="#[fg=$foreground,bg=$background,nobold]"
 date="$lowlight%-d-%b %R"
 hostname="$hightlight #H #[bg=$background]"
-memCpuLoad="#(~/.tmux/scripts/mem_cpu_load.sh $colorPath)"
+memCpuLoad="#(~/.tmux/scripts/mem_cpu_load.sh $colorPath minimal)"
 rightStatus="${memCpuLoad} $reset| ${date} ${hostname}"
 
 ##
