@@ -8,7 +8,9 @@ background=$windowBg
 ##
 # left side of the statusbar
 prefix="#[fg=$background,bg=#{?client_prefix,$prefixFlag,$leftFore},bold]"
-leftStatus="$prefix #S #[bg=$background]"
+envArgs="#{client_width} #{client_termname} #{q:session_name}"
+envBadge="#(~/.tmux/scripts/env_info.sh $colorPath minimal left $envArgs)"
+leftStatus="$prefix #S #[bg=$background]$envBadge"
 
 ##
 # Right side of the statusbar
@@ -16,8 +18,8 @@ lowlight="#[fg=$rightFore,bg=$background,nobold]"
 hightlight="#[fg=$background,bg=$rightFore,bold]"
 reset="#[fg=$foreground,bg=$background,nobold]"
 date="$lowlight%-d-%b %R"
-hostname="$hightlight #H #[bg=$background]"
-memCpuLoad="#(~/.tmux/scripts/mem_cpu_load.sh $colorPath minimal)"
+hostname="$hightlight #(~/.tmux/scripts/env_info.sh $colorPath minimal right $envArgs) #[bg=$background]"
+memCpuLoad="#(~/.tmux/scripts/mem_cpu_load.sh $colorPath minimal #{client_width})"
 rightStatus="${memCpuLoad} $reset| ${date} ${hostname}"
 
 ##

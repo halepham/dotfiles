@@ -31,16 +31,19 @@ colorPath="${HOME}/.tmux/themes/color/$theme.sh"
 # left side of the statusbar
 prefix="#[fg=$leftBack,bg=#{?client_prefix,$prefixFlag,$leftFore},bold]"
 sessionName=
-leftStatus="$prefix #S #[bg=$statusBack]"
+envArgs="#{client_width} #{client_termname} #{q:session_name}"
+envBadge="#(~/.tmux/scripts/env_info.sh $colorPath block left $envArgs)"
+leftStatus="$prefix #S #[bg=$statusBack]$envBadge"
 
 ##
 # Right side of the statusbar
-lowlight="#[fg=$rightFore,bg=$rightBack,nobold]"
-hightlight="#[fg=$rightBack,bg=$rightFore,bold]"
-date="$lowlight %a %-d. %B %Y $hightlight %H:%M #[bg=$statusBack]"
-memCpuLoad="#(~/.tmux/scripts/mem_cpu_load.sh $colorPath block)"
+lowlight="#[fg=$rightFore,bg=$statusBack,nobold]"
+hightlight="#[fg=$statusBack,bg=$rightFore,bold]"
+date="$lowlight%-d-%b %H:%M"
+hostname="$hightlight #(~/.tmux/scripts/env_info.sh $colorPath block right $envArgs) #[bg=$statusBack]"
+memCpuLoad="#(~/.tmux/scripts/mem_cpu_load.sh $colorPath block #{client_width})"
 changeTheme="#(~/.tmux/scripts/change_theme.sh)"
-rightStatus="${memCpuLoad} ${date}${changeTheme}"
+rightStatus="${memCpuLoad} ${date} ${hostname}${changeTheme}"
 
 ##
 # Windows status
