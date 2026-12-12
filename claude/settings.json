@@ -1,7 +1,10 @@
 {
+  "env": {},
   "model": "sonnet",
   "enabledPlugins": {
-    "handoff@handoff-marketplace": true
+    "handoff@handoff-marketplace": true,
+    "superpowers@claude-plugins-official": true,
+    "understand-anything@understand-anything": true
   },
   "extraKnownMarketplaces": {
     "handoff-marketplace": {
@@ -9,10 +12,22 @@
         "source": "github",
         "repo": "willseltzer/claude-handoff"
       }
+    },
+    "understand-anything": {
+      "source": {
+        "source": "github",
+        "repo": "Egonex-AI/Understand-Anything"
+      }
     }
   },
   "effortLevel": "medium",
+  "autoUpdatesChannel": "latest",
   "tui": "fullscreen",
   "theme": "dark",
-  "editorMode": "vim"
+  "editorMode": "vim",
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "autoCompactWindow": 400000
+    }
+  }
 }
