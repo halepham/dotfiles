@@ -37,9 +37,9 @@ leftStatus="$prefix #S #[bg=$statusBack]$envBadge"
 
 ##
 # Right side of the statusbar
-lowlight="#[fg=$rightFore,bg=$statusBack,nobold]"
-hightlight="#[fg=$statusBack,bg=$rightFore,bold]"
-date="$lowlight%-d-%b %H:%M"
+lowlight="#[fg=$rightFore,bg=$rightBack,nobold]"
+hightlight="#[fg=$rightBack,bg=$rightFore,bold]"
+date="$lowlight %-d-%b %H:%M"
 hostname="$hightlight #(~/.tmux/scripts/env_info.sh $colorPath block right $envArgs) #[bg=$statusBack]"
 memCpuLoad="#(~/.tmux/scripts/mem_cpu_load.sh $colorPath block #{client_width})"
 changeTheme="#(~/.tmux/scripts/change_theme.sh)"

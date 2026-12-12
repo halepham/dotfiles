@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Client width thresholds (in columns) shared by the status bar scripts.
 
-largeWidth=140
-mediumWidth=110
+largeWidth=200
+mediumWidth=150
 
 # Print the status bar level for a client width: large, medium, or small.
 # A missing or non-numeric width gives large, so callers without a width
