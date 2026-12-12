@@ -5,3 +5,5 @@ claude/*
 !claude/settings.json
 !claude/rules
 !claude/skills
+!claude/CLAUDE.md
+__pycache__/
