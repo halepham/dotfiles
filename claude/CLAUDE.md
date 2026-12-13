@@ -53,6 +53,17 @@ each remote or web block state how the citations were confirmed (for example, "c
 `grep -n` over SSH").
 The user may check a finished answer with `--last` (see the `source-citation` skill).
 
+## Knowledge capture
+
+The user keeps a knowledge base vault so that they can redo work without an AI assistant.
+
+- After a concrete task is complete and verified, run Step 1 and Step 2 of the `kb-capture` skill:
+  list the knowledge that is worth saving, and ask which items to save.
+- Ask once for each task. If the user declines, do not ask again for that task.
+- Do not ask after an answer that only explains something. The user starts `kb-capture` for those
+  sessions.
+- Never commit in the vault. The user reviews and commits the notes.
+
 ## Secrets in environment files
 
 Environment files such as `~/.env.bash` can hold passwords and tokens. Never break these rules:
